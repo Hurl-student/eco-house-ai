@@ -1,0 +1,7 @@
+:HL["/eco-house-ai/_next/static/chunks/2ib1ivwvduu7y.css","style"]
+:HL["/eco-house-ai/_next/static/media/PretendardVariable-s.p.0ztvx5mb7lxp4.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
+:HL["/eco-house-ai/_next/static/media/jetbrains_mono_400-s.p.3crsbyy6lh6yf.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
+:HL["/eco-house-ai/_next/static/media/jetbrains_mono_700-s.p.1ydlpv6k6mttm.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
+2:[["children",{"s":"__PAGE__","h":160}]]
+1:[["children",{"s":"presenter","h":96,"c":"$Q2"}]]
+0:{"b":"LBpO2lAPipEVeLF9gBZat","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
