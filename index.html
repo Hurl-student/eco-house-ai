@@ -1,0 +1,1078 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>친환경 주택과 AI 워크플로우</title>
+<meta name="description" content="전 생애주기 환경영향 저감 전략 — 패시브 · 액티브 · AI. 스크롤하며 한 채의 집이 완성되는 웹 발표.">
+<meta property="og:title" content="친환경 주택과 AI 워크플로우">
+<meta property="og:description" content="패시브 · 액티브 · AI — 스크롤할수록 한 채의 집이 완성됩니다.">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#14281a">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2314281a'/%3E%3Cpath d='M7 25V14l9-7 9 7v11' fill='none' stroke='%2397BC62' stroke-width='2.2' stroke-linejoin='round' stroke-linecap='round'/%3E%3Crect x='14' y='18' width='4' height='7' fill='none' stroke='%2397BC62' stroke-width='1.6'/%3E%3C/svg%3E">
+
+<!-- Fonts & libs: 전부 로컬 (완전 오프라인). 원본: Pretendard 1.3.9 · JetBrains Mono 5.3.1 · GSAP 3.15.1 · Lenis 1.3.32 -->
+<style>
+/* ===== 로컬 폰트 (오프라인) ===== */
+@font-face{font-family:'Pretendard Variable';font-weight:100 900;font-style:normal;font-display:swap;
+  src:url('assets/fonts/PretendardVariable.woff2') format('woff2')}
+@font-face{font-family:'JetBrains Mono';font-weight:400;font-style:normal;font-display:swap;
+  src:url('assets/fonts/jetbrains-mono-400.woff2') format('woff2')}
+@font-face{font-family:'JetBrains Mono';font-weight:700;font-style:normal;font-display:swap;
+  src:url('assets/fonts/jetbrains-mono-700.woff2') format('woff2')}
+/* ============ TOKENS ============ */
+:root{
+  --forest:#2C5F2D; --moss:#97BC62; --cream:#F7F7F2;
+  --ink:#1F2D1F; --sub:#5A6B5A; --terra:#B85042;
+  --dark:#14281a; --dark-2:#0f1f14;
+  --line-dark:rgba(247,247,242,.18); --line-light:rgba(31,45,31,.16);
+  --sans:"Pretendard Variable",Pretendard,-apple-system,"Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,"SFMono-Regular",Menlo,monospace;
+  --ease:cubic-bezier(.22,.61,.36,1);
+  --pad: clamp(20px, 5vw, 96px);
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+html{scroll-behavior:auto; -webkit-text-size-adjust:100%}
+body{
+  font-family:var(--sans); color:var(--cream); background:var(--dark);
+  line-height:1.65; letter-spacing:-.01em; overflow-x:hidden;
+  word-break:keep-all; -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility;
+}
+h1,h2,h3,p{margin:0}
+::selection{background:var(--moss);color:var(--dark)}
+
+/* fixed background color layer (smoothly tweened) */
+#bg{position:fixed; inset:0; z-index:-2; background:var(--dark); transition:background-color .1s linear}
+/* film grain */
+#grain{position:fixed; inset:0; z-index:100; pointer-events:none; opacity:.05; mix-blend-mode:overlay;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");}
+
+/* ============ LAYOUT ============ */
+.scene{position:relative; min-height:100vh; display:flex; align-items:center;
+  padding:clamp(60px,10vh,120px) var(--pad); z-index:1}
+/* 각 섹션이 자체 배경을 가져 JS/모션 없이도 색이 맞음 */
+.scene.light{color:var(--ink); background:var(--cream)}
+.scene.dark{color:var(--cream); background:var(--dark)}
+.wrap{width:100%; max-width:1180px; margin:0 auto}
+.col{max-width:64ch}
+p.body{color:inherit; opacity:.86; font-size:clamp(16px,1.15vw,20px); max-width:60ch}
+.scene.light p.body{opacity:1; color:var(--sub)}
+
+.kicker{font-family:var(--mono); font-size:clamp(11px,.8vw,13px); letter-spacing:.22em;
+  text-transform:uppercase; color:var(--moss); display:inline-flex; align-items:center; gap:.6em; margin-bottom:1.4em}
+.kicker::before{content:""; width:28px; height:1px; background:var(--moss); display:inline-block}
+.scene.light .kicker{color:var(--forest)}
+
+h2.title{font-size:clamp(28px,4.4vw,64px); line-height:1.08; font-weight:800; letter-spacing:-.025em; margin-bottom:.5em}
+.sub{font-size:clamp(15px,1.3vw,21px); color:inherit; opacity:.7; margin-bottom:1.6em; max-width:52ch; font-weight:500}
+.scene.light .sub{color:var(--sub); opacity:1}
+
+.num{font-family:var(--mono); font-weight:700; font-variant-numeric:tabular-nums}
+.src{font-family:var(--mono); font-size:clamp(10px,.72vw,12px); letter-spacing:.04em; opacity:.5; margin-top:2.2em}
+
+/* reveal: 기본은 보임. html.anim 일 때만 숨겨서 애니메이션 */
+html.anim .reveal{opacity:0}
+html.anim .reveal-mask > *{opacity:0}
+
+/* ============ PROGRESS + NAV ============ */
+#progress{position:fixed; top:0; left:0; height:3px; width:0%; z-index:60;
+  background:linear-gradient(90deg,var(--moss),var(--forest)); transition:width .08s linear}
+#dots{position:fixed; right:clamp(10px,1.6vw,22px); top:50%; transform:translateY(-50%);
+  z-index:60; display:flex; flex-direction:column; gap:12px}
+#dots button{all:unset; cursor:pointer; width:9px; height:9px; border-radius:50%;
+  background:rgba(151,188,98,.3); position:relative; transition:transform .25s var(--ease),background .25s}
+#dots button:hover{transform:scale(1.35)}
+#dots button.on{background:var(--moss); transform:scale(1.35)}
+#dots button:focus-visible{outline:2px solid var(--moss); outline-offset:3px}
+#dots button .tip{position:absolute; right:20px; top:50%; transform:translateY(-50%) translateX(6px);
+  white-space:nowrap; font-family:var(--mono); font-size:11px; letter-spacing:.02em;
+  background:var(--dark-2); color:var(--cream); padding:4px 9px; border-radius:6px;
+  opacity:0; pointer-events:none; transition:opacity .2s,transform .2s; border:1px solid var(--line-dark)}
+#dots button:hover .tip{opacity:1; transform:translateY(-50%) translateX(0)}
+
+#help{position:fixed; left:var(--pad); bottom:18px; z-index:60; font-family:var(--mono);
+  font-size:11px; letter-spacing:.05em; opacity:.45; pointer-events:none}
+#help b{color:var(--moss); font-weight:700}
+
+/* ============ SCENE 1 — INTRO ============ */
+#s1{background:transparent}
+#s1 .wrap{display:grid; grid-template-columns:1.1fr .9fr; gap:4vw; align-items:center}
+#s1 h1{font-size:clamp(34px,6.2vw,88px); line-height:1.02; font-weight:800; letter-spacing:-.03em}
+#s1 h1 .ln{display:block; overflow:hidden}
+#s1 h1 .ln span{display:block}
+#s1 .lead{margin-top:1.4em; font-size:clamp(15px,1.4vw,22px); color:var(--moss); font-weight:600; max-width:30ch}
+.hero-house{width:100%; max-width:460px; height:auto; margin-inline:auto; display:block}
+.hero-house .draw{fill:none; stroke:var(--cream); stroke-width:2; stroke-linecap:round; stroke-linejoin:round}
+.hero-house .accent{stroke:var(--moss)}
+.scrollcue{position:absolute; left:50%; bottom:26px; transform:translateX(-50%); z-index:5;
+  font-family:var(--mono); font-size:11px; letter-spacing:.2em; color:var(--moss); text-align:center}
+.scrollcue .m{width:1px; height:34px; background:linear-gradient(var(--moss),transparent); margin:8px auto 0; transform-origin:top}
+
+/* ============ SCENE 2 — WAFFLE ============ */
+#s2 .wrap{display:grid; grid-template-columns:1fr 1fr; gap:5vw; align-items:center}
+.waffle{display:grid; grid-template-columns:repeat(10,1fr); gap:clamp(5px,.7vw,10px); aspect-ratio:1; max-width:440px}
+.waffle i{aspect-ratio:1; border-radius:3px; background:rgba(31,45,31,.1); transition:background-color .35s var(--ease)}
+.waffle i.e{background:var(--forest)}
+.waffle i.c{background:var(--moss)}
+.bignum{display:flex; gap:2.4em; margin:.2em 0 1em; flex-wrap:wrap}
+.bignum .n{font-size:clamp(44px,7vw,96px); line-height:1; color:var(--forest)}
+.bignum small{display:block; font-family:var(--sans); font-size:clamp(13px,1vw,16px); font-weight:600; color:var(--sub); margin-top:.5em; letter-spacing:0}
+
+/* 핀 섹션: flex 부모가 ScrollTrigger pin-spacing을 깨므로 block으로. 중앙정렬은 안쪽 .pin이 담당 */
+#s3,#build,#s10{display:block; align-items:stretch; min-height:0; padding:0}
+
+/* ============ SCENE 3 — 50yr TIMELINE ============ */
+#s3{padding:0}
+#s3 .pin{height:100vh; display:flex; align-items:center; padding:clamp(40px,8vh,100px) var(--pad)}
+#s3 .wrap{display:grid; grid-template-columns:.85fr 1.15fr; gap:4vw; align-items:center}
+.lcachart{width:100%; height:auto}
+.t-legend{display:flex; gap:1.6em; font-family:var(--mono); font-size:12px; margin-top:1em; flex-wrap:wrap}
+.t-legend span{display:inline-flex; align-items:center; gap:.5em}
+.t-legend i{width:12px; height:12px; border-radius:3px; display:inline-block}
+
+/* ============ BUILD (4-6) PINNED ============ */
+#build{padding:0; background:var(--cream); transition:background-color .6s var(--ease)}
+#build.toDark{background:var(--dark)}
+#build .pin{height:100vh; overflow:hidden; display:grid; grid-template-columns:1fr 1.05fr;
+  align-items:center; gap:2vw; padding:clamp(30px,6vh,70px) var(--pad)}
+#build .left{position:relative; min-height:50vh}
+.phase-ind{display:flex; gap:1.3em; font-family:var(--mono); font-size:clamp(11px,.85vw,14px);
+  letter-spacing:.06em; margin-bottom:2em}
+.phase-ind b{font-weight:400; opacity:.32; transition:opacity .4s,color .4s; display:flex; gap:.5em}
+.phase-ind b.on{opacity:1; color:var(--moss); font-weight:700}
+.steps{position:relative}
+.step{position:absolute; inset:0; opacity:0; transform:translateY(14px); pointer-events:none;
+  transition:opacity .5s var(--ease),transform .5s var(--ease)}
+.step.on{opacity:1; transform:none; pointer-events:auto}
+.step .idx{font-family:var(--mono); color:var(--moss); font-size:clamp(12px,.9vw,15px); letter-spacing:.1em}
+.step h3{font-size:clamp(24px,3vw,42px); font-weight:800; line-height:1.12; margin:.25em 0 .5em; letter-spacing:-.02em}
+.step p{color:var(--sub); font-size:clamp(15px,1.15vw,19px); max-width:40ch}
+#build.toDark{color:var(--cream)}
+#build.toDark .step h3{color:var(--cream)}
+#build.toDark p, #build.toDark .step p{color:rgba(247,247,242,.82)}
+.househost{position:relative}
+.househost svg{width:100%; height:auto; max-height:76vh; display:block; margin-inline:auto; max-width:560px}
+/* house groups */
+.hs{stroke:var(--ink); stroke-width:2.2; fill:none; stroke-linecap:round; stroke-linejoin:round; transition:stroke .5s}
+#build.toDark .hs{stroke:var(--cream)}
+.feat{opacity:0; transition:opacity .5s var(--ease), transform .5s var(--ease)}
+.feat.show{opacity:1}
+.warm{stroke:var(--terra)}
+.moss-s{stroke:var(--moss)} .moss-f{fill:var(--moss)}
+.sun{fill:var(--moss)}
+.hlabel{fill:var(--sub); font-size:9px}
+#build.toDark .hlabel{fill:var(--moss)}
+#bridgeArrows,#seal1,#seal2,#seal3{transition:opacity .5s var(--ease)}
+#essFill{transition:y .5s var(--ease),height .5s var(--ease)}
+.pulse{transform-box:fill-box; transform-origin:center; animation:pulse 1.8s ease-in-out infinite}
+.sensor:nth-of-type(2){animation-delay:.4s}
+.sensor:nth-of-type(3){animation-delay:.8s}
+.sensor:nth-of-type(4){animation-delay:1.2s}
+@keyframes pulse{0%,100%{transform:scale(1);opacity:.6}50%{transform:scale(1.5);opacity:1}}
+#warmflow{stroke-dasharray:3 5; animation:flow 1.4s linear infinite}
+@keyframes flow{to{stroke-dashoffset:-16}}
+@media(prefers-reduced-motion:reduce){.pulse,#warmflow{animation:none}}
+
+/* ============ SCENE 7 — AI LOOP ============ */
+#s7 .wrap{text-align:center; display:flex; flex-direction:column; align-items:center}
+.loopwrap{position:relative; width:min(560px,88vw); aspect-ratio:1; margin:1.5em auto 0}
+.loopwrap svg{width:100%; height:100%; overflow:visible}
+.loop-node{font-family:var(--sans)}
+.loop-node text{font-size:13px; fill:var(--cream); font-weight:600}
+.loop-node circle{fill:var(--dark-2); stroke:var(--line-dark); stroke-width:1.5; transition:stroke .4s,fill .4s}
+.loop-node.on circle{stroke:var(--moss); fill:rgba(151,188,98,.12)}
+.loop-node.key circle{stroke-width:2.5}
+.loop-center{max-width:16ch; margin:0 auto; position:absolute; top:50%; left:50%; transform:translate(-50%,-50%);
+  font-size:clamp(13px,1vw,16px); color:var(--moss); font-weight:600; text-align:center; pointer-events:none}
+
+/* ============ SCENE 8 — TECH SELECTOR ============ */
+#s8 .wrap{display:grid; grid-template-columns:1fr 1fr; gap:4vw; align-items:center}
+.techlist{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:2px}
+.techlist li{cursor:pointer; padding:clamp(14px,1.4vw,20px) clamp(14px,1.4vw,22px); border-radius:12px;
+  border:1px solid transparent; transition:background .3s,border-color .3s,transform .3s var(--ease);
+  display:flex; gap:1em; align-items:baseline}
+.techlist li .n{font-family:var(--mono); color:var(--sub); font-size:13px; flex:none}
+.techlist li .t{font-weight:700; font-size:clamp(15px,1.25vw,20px); line-height:1.3}
+.techlist li .d{display:block; font-weight:500; color:var(--sub); font-size:clamp(13px,.95vw,15px); margin-top:.25em}
+.techlist li.on{background:#fff; border-color:var(--line-light); transform:translateX(6px); box-shadow:0 10px 30px -18px rgba(31,45,31,.4)}
+.techlist li.on .n{color:var(--forest)}
+.techstage{aspect-ratio:1; max-width:460px; width:100%; margin-inline:auto; border-radius:20px;
+  background:#fff; border:1px solid var(--line-light); display:grid; place-items:center; overflow:hidden; position:relative}
+.techstage svg{width:72%; height:72%}
+.techpanel{position:absolute; inset:0; display:grid; place-items:center; opacity:0; transition:opacity .4s var(--ease)}
+.techpanel.on{opacity:1}
+.ts-line{fill:none; stroke:var(--forest); stroke-width:2.4; stroke-linecap:round; stroke-linejoin:round}
+.ts-moss{stroke:var(--moss)} .ts-mossf{fill:var(--moss)} .ts-sub{stroke:var(--sub)} .ts-terra{stroke:var(--terra)}
+
+/* ============ SCENE 9 — EFFECTS BARS ============ */
+#s9 .wrap{display:grid; gap:clamp(22px,3vw,40px)}
+#s9 .head{max-width:60ch}
+.bars{display:grid; grid-template-columns:repeat(3,1fr); gap:clamp(18px,2.4vw,44px)}
+@media(max-width:800px){.bars{grid-template-columns:1fr}}
+.bar{}
+.bar .big{font-size:clamp(34px,4.6vw,62px); color:var(--forest); line-height:1}
+.bar .cap{font-weight:700; margin:.4em 0 .15em; font-size:clamp(15px,1.1vw,18px)}
+.bar .lv{font-family:var(--mono); font-size:12px; color:var(--moss); letter-spacing:.03em}
+.bartrack{height:12px; border-radius:7px; background:rgba(31,45,31,.08); margin-top:1em; position:relative; overflow:hidden}
+.barfill{position:absolute; top:0; left:0; height:100%; border-radius:7px; background:var(--forest); width:100%}
+.barfill.band{background:linear-gradient(90deg,var(--moss),var(--forest))}
+
+/* ============ SCENE 10 — GALLERY ============ */
+#s10{padding:0}
+#s10 .pin{height:100vh; overflow:hidden; display:flex; align-items:center}
+.gtrack{display:flex; gap:clamp(24px,3vw,56px); padding-inline:var(--pad); will-change:transform}
+.gintro{flex:0 0 min(34vw,460px); align-self:center}
+.gcard{flex:0 0 min(60vw,760px); position:relative}
+.gcard .frame{position:relative; aspect-ratio:16/10; border-radius:16px; overflow:hidden;
+  background:#1b3324; border:1px solid var(--line-dark)}
+.gcard .frame img{width:100%; height:100%; object-fit:cover; display:block; transform:scale(1.08); will-change:transform}
+.gcard .ph{position:absolute; inset:0; display:grid; place-items:center;
+  background:radial-gradient(120% 90% at 50% 20%, rgba(151,188,98,.08), transparent 70%)}
+.gcard .ph svg{width:100%; height:100%; display:block}
+.gcard .ph .cap{position:absolute; left:16px; bottom:12px; font-family:var(--mono); font-size:10px;
+  letter-spacing:.06em; color:rgba(247,247,242,.38)}
+.gcard .meta{margin-top:1.2em}
+.gcard .meta .gt{font-size:clamp(20px,2vw,30px); font-weight:800}
+.gcard .meta .gm{color:var(--moss); font-family:var(--mono); font-size:13px; margin-top:.3em}
+.gcard .meta .gd{color:rgba(247,247,242,.72); margin-top:.6em; max-width:46ch; font-size:clamp(14px,1vw,17px)}
+.gcard .meta .gs{font-family:var(--mono); font-size:11px; opacity:.45; margin-top:.8em}
+
+/* ============ SCENE 11 — CONCLUSION ============ */
+#s11 .wrap{display:grid; grid-template-columns:1fr; gap:2vw}
+.stairs{display:grid; gap:clamp(10px,1.4vw,16px); margin:1.5em 0}
+.stair{display:grid; grid-template-columns:auto 1fr auto; gap:1.4em; align-items:center;
+  padding:clamp(16px,1.8vw,26px) clamp(18px,2vw,30px); border-radius:14px;
+  background:rgba(151,188,98,.06); border:1px solid var(--line-dark)}
+.stair .sn{font-family:var(--mono); color:var(--moss); font-size:clamp(13px,1vw,16px)}
+.stair .sttl{font-weight:700; font-size:clamp(16px,1.4vw,22px)}
+.stair .sde{color:rgba(247,247,242,.66); font-size:clamp(13px,.95vw,16px); margin-top:.2em}
+.stair .cost{font-family:var(--mono); font-weight:700; color:var(--moss); font-size:clamp(14px,1.2vw,19px); white-space:nowrap}
+.hold{font-size:clamp(13px,.95vw,15px); color:rgba(247,247,242,.4); margin:.4em 0 2em; max-width:60ch}
+.finale{display:grid; grid-template-columns:1.3fr .7fr; gap:3vw; align-items:center; margin-top:1em}
+.finale .big{font-size:clamp(26px,3.6vw,52px); font-weight:800; line-height:1.14; letter-spacing:-.02em}
+.finale .big b{color:var(--moss)}
+.finale .fh{max-width:260px; margin-inline:auto}
+.finale .fh svg .draw{fill:none; stroke:var(--moss); stroke-width:2; stroke-linecap:round; stroke-linejoin:round}
+details.refs{margin-top:2.4em; border-top:1px solid var(--line-dark); padding-top:1.2em}
+details.refs summary{cursor:pointer; font-family:var(--mono); font-size:13px; letter-spacing:.06em; color:var(--moss); list-style:none}
+details.refs summary::-webkit-details-marker{display:none}
+details.refs summary::before{content:"＋ "; }
+details.refs[open] summary::before{content:"－ "}
+details.refs ol{margin:1em 0 0; padding-left:1.4em; font-size:13px; color:rgba(247,247,242,.6); line-height:1.9}
+
+/* ============ RESPONSIVE ============ */
+@media(max-width:860px){
+  #s1 .wrap,#s2 .wrap,#s3 .wrap,#s8 .wrap{grid-template-columns:1fr; gap:8vw}
+  #s1 .hero-house{max-width:340px}
+  #help{display:none}
+  #build .pin{grid-template-columns:1fr; gap:4vh; height:auto; min-height:100vh; overflow:visible}
+  #build .left{min-height:auto}
+  .finale{grid-template-columns:1fr}
+}
+/* mobile: pin 해제 — 세로 흐름 */
+html.nopin #s3 .pin,html.nopin #build .pin,html.nopin #s10 .pin{height:auto; min-height:auto; overflow:visible; display:block}
+html.nopin #build .steps{position:static}
+html.nopin #build .step{position:static; opacity:1; transform:none; margin-bottom:3em; pointer-events:auto}
+html.nopin #s3 .wrap,html.nopin #build .pin{display:block}
+html.nopin .gtrack{flex-direction:column}
+html.nopin .gcard,html.nopin .gintro{flex:none}
+
+/* ============ REDUCED MOTION / STATIC FALLBACK ============ */
+html.static .reveal,html.static .reveal-mask > *{opacity:1 !important; transform:none !important}
+html.static .step{position:static; opacity:1; transform:none; margin-bottom:2.5em}
+html.static #build .steps{position:static}
+html.static .feat{opacity:1}
+html.static .phase-ind b{opacity:1}
+html.static .techpanel.default{opacity:1}
+html.static #progress,html.static #help{display:none}
+</style>
+</head>
+<body>
+<div id="bg"></div>
+<div id="grain" aria-hidden="true"></div>
+<div id="progress" aria-hidden="true"></div>
+<nav id="dots" aria-label="장면 이동"></nav>
+<div id="help" aria-hidden="true"><b>→ Space</b> 다음 &nbsp; <b>←</b> 이전 &nbsp; <b>F</b> 전체화면</div>
+
+<main>
+
+<!-- ============ 1. INTRO ============ -->
+<section class="scene dark" id="s1" data-scene="1" data-name="인트로">
+  <div class="wrap">
+    <div>
+      <div class="kicker reveal">전 생애주기 환경영향 저감 전략</div>
+      <h1 aria-label="친환경 주택과 AI 워크플로우">
+        <span class="ln"><span class="rl">친환경 주택과</span></span>
+        <span class="ln"><span class="rl">AI 워크플로우</span></span>
+      </h1>
+      <p class="lead reveal">패시브 · 액티브 · AI — 스크롤할수록 한 채의 집이 완성됩니다.</p>
+    </div>
+    <div class="hero-house-host">
+      <svg class="hero-house" viewBox="0 0 400 320" role="img" aria-label="집 한 채의 선 그림">
+        <line class="draw" x1="40" y1="300" x2="360" y2="300"/>
+        <path class="draw" d="M90 300 V150 L200 70 L310 150 V300"/>
+        <path class="draw" d="M200 70 L200 40"/>
+        <path class="draw" d="M90 150 L310 150"/>
+        <rect class="draw" x="175" y="235" width="50" height="65"/>
+        <rect class="draw accent" x="120" y="180" width="46" height="46"/>
+        <rect class="draw accent" x="234" y="180" width="46" height="46"/>
+        <path class="draw accent" d="M120 203 H166 M143 180 V226"/>
+        <path class="draw accent" d="M234 203 H280 M257 180 V226"/>
+      </svg>
+    </div>
+  </div>
+  <div class="scrollcue reveal" aria-hidden="true">SCROLL<div class="m"></div></div>
+</section>
+
+<!-- ============ 2. WHY BUILDINGS ============ -->
+<section class="scene light" id="s2" data-scene="2" data-name="왜 건물인가">
+  <div class="wrap">
+    <div class="col">
+      <div class="kicker reveal">WHY BUILDINGS · 2023</div>
+      <h2 class="title reveal">왜 건물에<br>주목해야 하나</h2>
+      <p class="sub reveal">전 세계 건물·건설 부문이 차지하는 비중</p>
+      <div class="bignum">
+        <div class="reveal"><span class="n num" data-count="32" data-suffix="%">0%</span>
+          <small>최종에너지 소비</small></div>
+        <div class="reveal"><span class="n num" data-count="34" data-suffix="%">0%</span>
+          <small>에너지 관련 CO₂ 배출</small></div>
+      </div>
+      <p class="body reveal">세계가 쓰는 에너지의 약 3분의 1, 그리고 에너지에서 나오는 탄소의 3분의 1이 건물에서 발생합니다. 집을 바꾸는 일이 곧 기후를 바꾸는 일입니다.</p>
+      <p class="src reveal">출처 · UNEP · GlobalABC, 2024/2025 Global Status Report</p>
+    </div>
+    <div class="reveal">
+      <div class="waffle" id="waffle" role="img" aria-label="점 100개 중 34개가 초록으로 채워진 와플 차트"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 3. 71% OPERATION ============ -->
+<section class="scene dark" id="s3" data-scene="3" data-name="탄소의 71%">
+  <div class="pin">
+    <div class="wrap">
+      <div class="col">
+        <div class="kicker reveal">LIFE-CYCLE · 50 YEARS</div>
+        <h2 class="title reveal">탄소의 71%는<br>‘운영’에서 나온다</h2>
+        <p class="sub reveal">공동주택 50년 전과정평가(LCA) · 단위면적당 탄소배출</p>
+        <p class="body reveal">생산은 <b>한 번</b>, 운영은 <b>50년 내내</b>. 저탄소 자재는 생산단계를 줄이지만, 가장 큰 운영 탄소를 줄이는 것이 핵심입니다.</p>
+        <div class="t-legend reveal">
+          <span><i style="background:var(--sub)"></i>생산 <b class="num">29%</b>&nbsp;440 kgCO₂eq/m²</span>
+          <span><i style="background:var(--moss)"></i>운영 <b class="num">71%</b>&nbsp;1,060 kgCO₂eq/m²</span>
+        </div>
+        <p class="src reveal">출처 · 김낙현(2023), 공동주택 생애주기 탄소배출량 평가</p>
+      </div>
+      <div>
+        <svg class="lcachart" viewBox="0 0 520 360" role="img" aria-label="0년부터 50년까지 운영 탄소가 해마다 계단처럼 쌓여 생산 탄소를 넘어서는 누적 그래프">
+          <line x1="60" y1="310" x2="500" y2="310" stroke="var(--line-dark)" stroke-width="1.5"/>
+          <line x1="60" y1="40" x2="60" y2="310" stroke="var(--line-dark)" stroke-width="1.5"/>
+          <text x="60" y="334" fill="var(--cream)" opacity=".5" font-size="12">0년</text>
+          <text x="476" y="334" fill="var(--cream)" opacity=".5" font-size="12">50년</text>
+          <!-- production level reference -->
+          <line x1="88" y1="230" x2="492" y2="230" stroke="var(--sub)" stroke-width="1.2" stroke-dasharray="3 5" opacity=".7"/>
+          <text x="96" y="222" fill="var(--sub)" font-size="11" text-anchor="start">생산 수준 (한 번)</text>
+          <!-- production block (year 0, one-time) -->
+          <rect id="prodBar" x="62" y="230" width="26" height="80" fill="var(--sub)"/>
+          <!-- operational cumulative staircase (built in JS) -->
+          <path id="opArea" d="M88 310 Z" fill="var(--moss)" opacity=".9"/>
+          <text id="yrLabel" x="92" y="300" fill="var(--moss)" font-size="13" font-weight="700">0년</text>
+        </svg>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 4-6. BUILD HOUSE (PINNED) ============ -->
+<section class="scene light" id="build" data-scene="4" data-name="집 완성하기">
+  <div class="pin">
+    <div class="left">
+      <div class="phase-ind">
+        <b data-phase="0" class="on"><span>01</span>PASSIVE</b>
+        <b data-phase="1"><span>02</span>ACTIVE</b>
+        <b data-phase="2"><span>03</span>AI</b>
+      </div>
+      <div class="steps" id="steps">
+        <!-- PASSIVE -->
+        <div class="step on" data-step="0"><div class="idx">01 PASSIVE — 먼저 수요를 줄인다</div>
+          <h3>남향 배치</h3><p>겨울 햇빛은 받고 여름 햇빛은 막는다. 설비 없이 건물의 방향만으로 에너지 수요를 낮춘다.</p></div>
+        <div class="step" data-step="1"><div class="idx">01 PASSIVE — 먼저 수요를 줄인다</div>
+          <h3>고단열 · 고기밀</h3><p>열이 새는 틈을 최소화한다. 벽을 두껍게 감싸 집이 가진 열을 오래 붙든다.</p></div>
+        <div class="step" data-step="2"><div class="idx">01 PASSIVE — 먼저 수요를 줄인다</div>
+          <h3>열교 차단</h3><p>구조체를 타고 빠져나가는 열 손실을 끊는다. 모서리로 새던 열이 사라진다.</p></div>
+        <div class="step" data-step="3"><div class="idx">01 PASSIVE — 먼저 수요를 줄인다</div>
+          <h3>3중 유리창</h3><p>창을 세 겹으로. 창을 통한 열 손실을 대폭 줄인다.</p></div>
+        <div class="step" data-step="4"><div class="idx">01 PASSIVE — 먼저 수요를 줄인다</div>
+          <h3>외부 차양</h3><p>창 위에 차양을 내려 여름 냉방 부하를 낮춘다. 껍데기가 완성된다.</p></div>
+        <!-- ACTIVE -->
+        <div class="step" data-step="5"><div class="idx">02 ACTIVE — 깨끗하게 공급한다</div>
+          <h3>히트펌프</h3><p>적은 전기로 많은 열을 만든다(높은 COP). 줄어든 수요를 효율 높은 설비로 채운다.</p></div>
+        <div class="step" data-step="6"><div class="idx">02 ACTIVE — 깨끗하게 공급한다</div>
+          <h3>전열교환기</h3><p>버리는 공기의 열을 회수해 들어오는 공기로 옮긴다. 환기하면서도 열은 지킨다.</p></div>
+        <div class="step" data-step="7"><div class="idx">02 ACTIVE — 깨끗하게 공급한다</div>
+          <h3>태양광 발전</h3><p>지붕에서 전기를 직접 생산한다. 쓰는 에너지를 스스로 만든다.</p></div>
+        <div class="step" data-step="8"><div class="idx">02 ACTIVE — 깨끗하게 공급한다</div>
+          <h3>ESS · 에너지저장장치</h3><p>남는 전기를 저장해 필요할 때 쓴다. 자립률을 끌어올린다.</p></div>
+        <!-- AI -->
+        <div class="step" data-step="9"><div class="idx">03 AI — 운전을 최적화한다</div>
+          <h3>AI가 운전한다</h3><p>방마다 센서가 상태를 읽고, 데이터가 AI로 모였다가, 명령이 다시 기기로 흐른다. 측정 → 판단 → 제어 → 학습의 반복으로 집이 차분하게 안정된다.</p></div>
+      </div>
+    </div>
+
+    <div class="househost">
+      <svg id="house" viewBox="0 0 440 400" role="img" aria-label="집 단면도. 패시브·액티브·AI 단계에 따라 변한다.">
+        <!-- ground -->
+        <line class="hs" x1="20" y1="360" x2="420" y2="360"/>
+        <!-- shell -->
+        <path class="hs" id="shell" d="M90 360 V170 L220 80 L350 170 V360"/>
+        <path class="hs" d="M90 170 L350 170"/>
+        <!-- floor divider -->
+        <line class="hs" x1="90" y1="265" x2="350" y2="265" opacity=".5"/>
+        <!-- door -->
+        <rect class="hs" x="150" y="300" width="42" height="60"/>
+        <!-- south window (right wall interior) -->
+        <rect class="hs" id="win" x="270" y="285" width="50" height="55"/>
+
+        <!-- F1 sun arcs + beam -->
+        <g class="feat" id="f-sun">
+          <path class="hs moss-s" d="M360 150 A150 150 0 0 0 150 40" opacity=".5" stroke-dasharray="4 6"/>
+          <path class="hs moss-s" d="M380 240 A200 200 0 0 0 120 70" opacity=".35" stroke-dasharray="4 6"/>
+          <circle class="sun" cx="150" cy="40" r="9"/>
+          <path class="moss-f" id="beam" d="M160 46 L270 290 L320 290 Z" opacity=".16"/>
+        </g>
+        <!-- F2 insulation -->
+        <g class="feat" id="f-ins">
+          <path d="M98 352 V173 L220 90 L342 173 V352" fill="none" stroke="var(--moss)" stroke-width="7" opacity=".3"/>
+        </g>
+        <!-- F3 thermal-bridge seal (arrows appear then corners seal) -->
+        <g class="feat" id="f-bridge">
+          <g id="bridgeArrows">
+            <path class="warm" d="M92 180 L70 172 M92 180 L74 190" stroke-width="2.4"/>
+            <path class="warm" d="M348 180 L370 172 M348 180 L366 190" stroke-width="2.4"/>
+            <path class="warm" d="M92 350 L70 350 M92 350 L78 358" stroke-width="2.4"/>
+          </g>
+          <circle class="moss-f" cx="90" cy="180" r="4" opacity="0" id="seal1"/>
+          <circle class="moss-f" cx="350" cy="180" r="4" opacity="0" id="seal2"/>
+          <circle class="moss-f" cx="90" cy="352" r="4" opacity="0" id="seal3"/>
+        </g>
+        <!-- F4 triple glazing -->
+        <g class="feat" id="f-triple">
+          <line class="moss-s" x1="287" y1="285" x2="287" y2="340" stroke-width="2"/>
+          <line class="moss-s" x1="303" y1="285" x2="303" y2="340" stroke-width="2"/>
+        </g>
+        <!-- F5 shading -->
+        <g class="feat" id="f-shade">
+          <path class="hs" d="M262 278 L328 278 L336 288 L254 288 Z" fill="rgba(44,95,45,.25)"/>
+        </g>
+        <!-- F6 heat pump + warm flow -->
+        <g class="feat" id="f-hp">
+          <rect class="hs" x="366" y="322" width="44" height="38" rx="4"/>
+          <path class="hs moss-s" d="M378 335 q8 6 16 0 M378 347 q8 6 16 0"/>
+          <path class="moss-s" id="warmflow" d="M366 335 C320 330 300 300 240 300" stroke-width="2.2" fill="none" stroke-dasharray="3 5" opacity=".8"/>
+        </g>
+        <!-- F7 ERV -->
+        <g class="feat" id="f-erv">
+          <path class="moss-s" d="M150 150 L150 120 L180 120" stroke-width="2" marker-mid=""/>
+          <path class="warm" d="M200 120 L230 120 L230 150" stroke-width="2" opacity=".7"/>
+          <path class="moss-s" d="M180 120 l-6 -5 M180 120 l-6 5"/>
+          <path class="warm" d="M230 150 l-5 -6 M230 150 l5 -6" opacity=".7"/>
+          <text x="162" y="112" class="hlabel">ERV</text>
+        </g>
+        <!-- F8 PV panels on roof -->
+        <g class="feat" id="f-pv">
+          <g stroke="var(--forest)" stroke-width="1.6" fill="rgba(44,95,45,.5)">
+            <path d="M150 150 L176 112 L206 112 L184 150 Z"/>
+            <path d="M190 150 L212 112 L242 112 L224 150 Z"/>
+            <path d="M230 150 L250 112 L280 112 L262 150 Z"/>
+          </g>
+        </g>
+        <!-- F9 ESS -->
+        <g class="feat" id="f-ess">
+          <rect class="hs" x="110" y="300" width="30" height="48" rx="3"/>
+          <rect id="essFill" x="113" y="333" width="24" height="12" fill="var(--moss)"/>
+          <text x="111" y="296" class="hlabel">ESS</text>
+        </g>
+        <!-- F10 AI -->
+        <g class="feat" id="f-ai">
+          <circle class="sensor pulse" cx="150" cy="300" r="5" fill="var(--moss)"/>
+          <circle class="sensor pulse" cx="300" cy="300" r="5" fill="var(--moss)"/>
+          <circle class="sensor pulse" cx="160" cy="220" r="5" fill="var(--moss)"/>
+          <circle class="sensor pulse" cx="300" cy="220" r="5" fill="var(--moss)"/>
+          <path class="moss-s" d="M150 300 L220 250 M300 300 L220 250 M160 220 L220 250 M300 220 L220 250" stroke-width="1.2" opacity=".5" stroke-dasharray="2 4"/>
+          <path class="moss-s" d="M220 250 L388 338 M220 250 L125 320" stroke-width="1.2" opacity=".45" stroke-dasharray="2 4"/>
+          <path d="M220 236 l14 8 v16 l-14 8 l-14 -8 v-16 Z" fill="var(--forest)" stroke="var(--moss)" stroke-width="1.5"/>
+          <text x="213" y="255" fill="var(--cream)" font-size="9" font-family="var(--mono)" font-weight="700">AI</text>
+        </g>
+      </svg>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 7. AI LOOP ============ -->
+<section class="scene dark" id="s7" data-scene="7" data-name="AI 워크플로우">
+  <div class="wrap">
+    <div class="kicker reveal" style="margin-inline:auto">THE WORKFLOW</div>
+    <h2 class="title reveal">AI는 이렇게 일한다</h2>
+    <p class="sub reveal" style="margin-inline:auto; text-align:center">측정 → 판단 → 제어 → 학습의 반복 고리 <span style="opacity:.6">(스마트팜과 같은 원리)</span></p>
+    <div class="loopwrap">
+      <svg viewBox="0 0 400 400" id="loopSvg" aria-hidden="true">
+        <circle cx="200" cy="200" r="150" fill="none" stroke="var(--line-dark)" stroke-width="1.5" stroke-dasharray="3 6"/>
+        <circle id="orbit" r="6" fill="var(--moss)"/>
+        <g class="loop-node" data-i="0" transform="translate(200,50)"><circle r="40"/><text text-anchor="middle" dy="-2">센서</text><text text-anchor="middle" dy="16">측정</text></g>
+        <g class="loop-node" data-i="1" transform="translate(343,153)"><circle r="40"/><text text-anchor="middle" dy="-2">데이터</text><text text-anchor="middle" dy="16">수집</text></g>
+        <g class="loop-node key" data-i="2" transform="translate(288,322)"><circle r="46"/><text text-anchor="middle" dy="-8">AI</text><text text-anchor="middle" dy="8">판단</text><text text-anchor="middle" dy="24">예측</text></g>
+        <g class="loop-node" data-i="3" transform="translate(112,322)"><circle r="40"/><text text-anchor="middle" dy="-2">자동</text><text text-anchor="middle" dy="16">제어</text></g>
+        <g class="loop-node" data-i="4" transform="translate(57,153)"><circle r="40"/><text text-anchor="middle" dy="-8">사람</text><text text-anchor="middle" dy="8">확인</text><text text-anchor="middle" dy="24">학습</text></g>
+      </svg>
+      <div class="loop-center reveal">수집된 데이터로 모델이 다시 학습하며 정확도를 높인다</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 8. TECH SELECTOR ============ -->
+<section class="scene light" id="s8" data-scene="8" data-name="대표 AI 기술">
+  <div class="wrap">
+    <div>
+      <div class="kicker reveal">IN THE HOUSE</div>
+      <h2 class="title reveal" style="font-size:clamp(26px,3.4vw,46px)">집에 들어가는<br>대표 AI 기술</h2>
+      <p class="sub reveal">실제로 주택 에너지를 다루는 AI 기술들</p>
+      <ul class="techlist" id="techlist">
+        <li data-i="0" class="on"><span class="n">01</span><span><span class="t">예측형 냉난방 제어</span><span class="d">날씨·재실을 예측해 미리 가동 (MPC·강화학습)</span></span></li>
+        <li data-i="1"><span class="n">02</span><span><span class="t">HEMS · 가정 에너지관리</span><span class="d">전력 사용을 실시간 분석하고 최적 배분</span></span></li>
+        <li data-i="2"><span class="n">03</span><span><span class="t">가전 AI 절약모드</span><span class="d">사용 패턴을 학습해 소비전력 자동 절감</span></span></li>
+        <li data-i="3"><span class="n">04</span><span><span class="t">자동 수요반응(DR)</span><span class="d">전력이 비쌀 때 사용을 자동으로 줄임</span></span></li>
+        <li data-i="4"><span class="n">05</span><span><span class="t">재실·행동 감지 제어</span><span class="d">사람 유무에 맞춰 냉난방·조명 자동 조절</span></span></li>
+      </ul>
+    </div>
+    <div class="techstage reveal" id="techstage" aria-live="polite">
+      <!-- 0 예측형 제어: 예측 곡선 -->
+      <div class="techpanel default on" data-i="0"><svg viewBox="0 0 200 200"><path class="ts-line ts-sub" d="M20 150 Q60 60 100 110 T180 70" stroke-dasharray="4 5"/><path class="ts-line ts-moss" d="M20 150 Q60 80 100 120 T180 90"/><circle class="ts-mossf" cx="100" cy="120" r="4"/><circle class="ts-mossf" cx="180" cy="90" r="4"/><text x="20" y="180" font-size="11" font-family="var(--mono)" fill="var(--sub)">예측 → 미리 가동</text></svg></div>
+      <!-- 1 HEMS: bars -->
+      <div class="techpanel" data-i="1"><svg viewBox="0 0 200 200"><line class="ts-line ts-sub" x1="20" y1="160" x2="180" y2="160"/><rect class="ts-mossf" x="35" y="90" width="20" height="70"/><rect class="ts-mossf" x="70" y="60" width="20" height="100"/><rect class="ts-mossf" x="105" y="110" width="20" height="50"/><rect class="ts-mossf" x="140" y="80" width="20" height="80"/><text x="20" y="185" font-size="11" font-family="var(--mono)" fill="var(--sub)">실시간 분배</text></svg></div>
+      <!-- 2 가전 절약: wave down -->
+      <div class="techpanel" data-i="2"><svg viewBox="0 0 200 200"><circle class="ts-line ts-moss" cx="100" cy="95" r="52"/><path class="ts-line ts-moss" d="M70 95 q15 -24 30 0 t30 0"/><path class="ts-line ts-sub" d="M100 150 L100 175 M78 175 L122 175"/><text x="30" y="195" font-size="11" font-family="var(--mono)" fill="var(--sub)">패턴 학습 절감</text></svg></div>
+      <!-- 3 DR: price drop -->
+      <div class="techpanel" data-i="3"><svg viewBox="0 0 200 200"><path class="ts-line ts-terra" d="M20 60 L80 60 L80 120 L180 120"/><path class="ts-line ts-moss" d="M80 120 l-6 -8 M80 120 l6 -8"/><text x="24" y="52" font-size="11" font-family="var(--mono)" fill="var(--terra)">요금↑</text><text x="110" y="145" font-size="11" font-family="var(--mono)" fill="var(--moss)">사용↓</text></svg></div>
+      <!-- 4 occupancy -->
+      <div class="techpanel" data-i="4"><svg viewBox="0 0 200 200"><circle class="ts-line ts-moss" cx="100" cy="70" r="20"/><path class="ts-line ts-moss" d="M75 160 Q100 100 125 160"/><circle class="ts-line ts-sub" cx="100" cy="115" r="60" stroke-dasharray="3 6"/><text x="36" y="195" font-size="11" font-family="var(--mono)" fill="var(--sub)">재실 감지 제어</text></svg></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 9. EFFECTS ============ -->
+<section class="scene light" id="s9" data-scene="9" data-name="최적화 효과">
+  <div class="wrap">
+    <div class="head">
+      <div class="kicker reveal">MEASURED IMPACT</div>
+      <h2 class="title reveal" style="font-size:clamp(26px,3.4vw,48px)">실제 AI 최적화 효과</h2>
+      <p class="sub reveal">각 수치는 해당 기술을 적용했을 때 줄어든 에너지·전력량</p>
+    </div>
+    <div class="bars">
+      <div class="bar reveal">
+        <div class="big"><span class="num" data-count="8" data-suffix="" data-range="20">0</span><span class="num">~20%</span></div>
+        <div class="cap">예측형 냉난방 제어</div>
+        <div class="lv">난방 에너지 절감 · 현장 실증</div>
+        <div class="bartrack"><div class="barfill band" data-remain="86" style="width:100%"></div></div>
+      </div>
+      <div class="bar reveal">
+        <div class="big">약 <span class="num" data-count="30" data-suffix="%">0</span></div>
+        <div class="cap">가전 AI 절약모드</div>
+        <div class="lv">세탁기 소비전력 · Carbon Trust 검증</div>
+        <div class="bartrack"><div class="barfill" data-remain="70" style="width:100%"></div></div>
+      </div>
+      <div class="bar reveal">
+        <div class="big">최대 <span class="num" data-count="20.9" data-suffix="%" data-dec="1">0</span></div>
+        <div class="cap">강화학습 기반 제어</div>
+        <div class="lv">냉난방 에너지 절감 · 연구</div>
+        <div class="bartrack"><div class="barfill" data-remain="79.1" style="width:100%"></div></div>
+      </div>
+    </div>
+    <p class="src reveal">출처 · Applied Energy(2024) · 삼성전자 SmartThings · arXiv(2025)</p>
+  </div>
+</section>
+
+<!-- ============ 10. CASES (GALLERY) ============ -->
+<section class="scene dark" id="s10" data-scene="10" data-name="실제 사례">
+  <div class="pin">
+    <div class="gtrack" id="gtrack">
+      <div class="gintro">
+        <div class="kicker">REAL CASES</div>
+        <h2 class="title" style="font-size:clamp(30px,4vw,60px)">실제 사례</h2>
+        <p class="body" style="color:rgba(247,247,242,.7)">도면 속 이야기가 아니라, 이미 지어져 살고 있는 집들입니다.</p>
+      </div>
+      <figure class="gcard" style="margin:0">
+        <div class="frame"><img src="assets/lauren-house.jpg" alt="로렌하우스 외관 — 298가구 규모의 국내 친환경 아파트 단지" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='grid'"><div class="ph" style="display:none"><svg viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+  <circle cx="268" cy="44" r="13" fill="none" stroke="#97BC62" stroke-width="1.5"/>
+  <g stroke="#d4e3bd" stroke-width="1.5" fill="none" stroke-linejoin="round">
+    <rect x="58" y="66" width="42" height="104"/><rect x="112" y="42" width="46" height="128"/><rect x="170" y="80" width="40" height="90"/>
+  </g>
+  <g stroke="#97BC62" stroke-width="1" opacity=".5">
+    <path d="M58 88H100 M58 108H100 M58 128H100 M58 148H100 M79 66V170"/>
+    <path d="M112 64H158 M112 86H158 M112 108H158 M112 130H158 M112 152H158 M135 42V170"/>
+    <path d="M170 100H210 M170 122H210 M170 144H210 M190 80V170"/>
+  </g>
+  <line x1="18" y1="170" x2="302" y2="170" stroke="#97BC62" stroke-width="1.5"/>
+  <circle cx="234" cy="158" r="12" fill="rgba(151,188,98,.18)" stroke="#97BC62" stroke-width="1.2"/>
+  <circle cx="40" cy="161" r="9" fill="rgba(151,188,98,.18)" stroke="#97BC62" stroke-width="1.2"/>
+  <path d="M234 170V156 M40 170v-8" stroke="#97BC62" stroke-width="1.2"/>
+</svg><span class="cap">일러스트 · 사진 넣으면 대체됨</span></div></div>
+        <figcaption class="meta"><div class="gt">로렌하우스</div><div class="gm">한국 · 2019년 · 298가구</div><div class="gd">동일 규모 아파트 대비 에너지 약 <b>60%</b> 절감.</div><div class="gs">사진 · 매일신문</div></figcaption>
+      </figure>
+      <figure class="gcard" style="margin:0">
+        <div class="frame"><img src="assets/bedzed.jpg" alt="BedZED 친환경 주거단지 외관 — 영국 런던 근교" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='grid'"><div class="ph" style="display:none"><svg viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+  <g stroke="#d4e3bd" stroke-width="1.5" fill="none" stroke-linejoin="round">
+    <path d="M40 166 V116 L70 98 L100 116 V166"/><path d="M100 166 V116 L130 98 L160 116 V166"/><path d="M160 166 V116 L190 98 L220 116 V166"/><path d="M220 166 V116 L250 98 L280 116 V166"/>
+  </g>
+  <g stroke="#97BC62" stroke-width="1" opacity=".55" fill="rgba(151,188,98,.14)">
+    <path d="M71 100 L99 115 L99 122 L71 107 Z"/><path d="M131 100 L159 115 L159 122 L131 107 Z"/><path d="M191 100 L219 115 L219 122 L191 107 Z"/><path d="M251 100 L279 115 L279 122 L251 107 Z"/>
+  </g>
+  <g stroke="#d4e3bd" stroke-width="1.2" fill="none">
+    <rect x="54" y="138" width="14" height="20"/><rect x="114" y="138" width="14" height="20"/><rect x="174" y="138" width="14" height="20"/><rect x="234" y="138" width="14" height="20"/>
+  </g>
+  <!-- iconic colorful wind cowls -->
+  <g stroke-width="2.2" fill="none" stroke-linecap="round">
+    <path d="M70 98 v-14 q0 -8 8 -8 q8 0 8 7" stroke="#B85042"/>
+    <path d="M130 98 v-14 q0 -8 8 -8 q8 0 8 7" stroke="#97BC62"/>
+    <path d="M190 98 v-14 q0 -8 8 -8 q8 0 8 7" stroke="#e6e2cf"/>
+    <path d="M250 98 v-14 q0 -8 8 -8 q8 0 8 7" stroke="#B85042"/>
+  </g>
+  <line x1="18" y1="166" x2="302" y2="166" stroke="#97BC62" stroke-width="1.5"/>
+</svg><span class="cap">일러스트 · 사진 넣으면 대체됨</span></div></div>
+        <figcaption class="meta"><div class="gt">BedZED</div><div class="gm">영국 · 2002년 · 런던 근교</div><div class="gd">전기 <b>−45%</b>, 난방 열 <b>−81%</b> (약 1/5 수준).</div><div class="gs">사진 · Wikimedia Commons</div></figcaption>
+      </figure>
+      <figure class="gcard" style="margin:0">
+        <div class="frame"><img src="assets/ecodelta.jpg" alt="에코델타 스마트빌리지 전경 — 부산 56가구 실증단지" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='grid'"><div class="ph" style="display:none"><svg viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+  <circle cx="272" cy="42" r="12" fill="none" stroke="#97BC62" stroke-width="1.5"/><path d="M272 24v-7 M287 42h7 M283 31l5-5" stroke="#97BC62" stroke-width="1.3" stroke-linecap="round"/>
+  <g stroke="#d4e3bd" stroke-width="1.5" fill="none" stroke-linejoin="round">
+    <path d="M44 150 V116 L104 104 V150"/><path d="M116 150 V124 L176 114 V150"/>
+  </g>
+  <g stroke="#97BC62" stroke-width="1.1" fill="rgba(151,188,98,.2)">
+    <path d="M52 114 L100 105 L100 112 L52 121 Z"/><path d="M124 122 L172 114 L172 120 L124 128 Z"/>
+  </g>
+  <!-- ESS battery -->
+  <g stroke="#97BC62" stroke-width="1.4" fill="none"><rect x="208" y="112" width="30" height="40" rx="3"/><line x1="218" y1="112" x2="218" y2="108"/><line x1="228" y1="112" x2="228" y2="108"/></g>
+  <rect x="211" y="134" width="24" height="16" fill="rgba(151,188,98,.55)"/>
+  <!-- 수열/지열 water waves -->
+  <g stroke="#97BC62" stroke-width="1.3" fill="none" opacity=".8">
+    <path d="M30 168 q10 -6 20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0"/>
+    <path d="M30 178 q10 -6 20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0" opacity=".5"/>
+  </g>
+  <line x1="18" y1="150" x2="258" y2="150" stroke="#97BC62" stroke-width="1.5"/>
+</svg><span class="cap">일러스트 · 사진 넣으면 대체됨</span></div></div>
+        <figcaption class="meta"><div class="gt">에코델타 스마트빌리지</div><div class="gm">부산 · 56가구 실증단지</div><div class="gd">태양광·ESS·지열·수열으로 자립률 <b>110%</b> (보도 기준).</div><div class="gs">사진 · 전자신문</div></figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 11. CONCLUSION ============ -->
+<section class="scene dark" id="s11" data-scene="11" data-name="어디부터 시작할까">
+  <div class="wrap">
+    <div class="kicker reveal">WHERE TO START</div>
+    <h2 class="title reveal">어디부터 시작할까<br><span style="opacity:.6; font-size:.6em; font-weight:600">— 도입 우선순위</span></h2>
+    <div class="stairs">
+      <div class="stair reveal" data-stair="0"><div class="sn">STEP 1</div><div><div class="sttl">무료 서비스부터</div><div class="sde">에너지캐시백 · 국민DR · 가전 AI 절약모드</div></div><div class="cost">0원</div></div>
+      <div class="stair reveal" data-stair="1"><div class="sn">STEP 2</div><div><div class="sttl">스마트·예측형 온도 제어</div><div class="sde">스마트 온도조절기 등 운전 최적화</div></div><div class="cost">수십만 원</div></div>
+      <div class="stair reveal" data-stair="2"><div class="sn">STEP 3</div><div><div class="sttl">태양광 + HEMS</div><div class="sde">직접 생산 + 가정 에너지관리 시스템</div></div><div class="cost">수백만 원~</div></div>
+    </div>
+    <p class="hold reveal">보류 — ESS · V2H(국내 가정용 미상용) · LLM 자율 에이전트: 아직 비용·성숙도 측면에서 이르다.</p>
+    <div class="finale">
+      <div class="big reveal">먼저 <b>줄이고</b>, 깨끗하게 <b>채우고</b>, 똑똑하게 <b>돌린다</b>.</div>
+      <div class="fh reveal">
+        <svg viewBox="0 0 400 320" role="img" aria-label="완성된 집">
+          <line class="draw" x1="40" y1="300" x2="360" y2="300"/>
+          <path class="draw" d="M90 300 V150 L200 70 L310 150 V300"/>
+          <path class="draw" d="M90 150 L310 150"/>
+          <rect class="draw" x="175" y="235" width="50" height="65"/>
+          <rect class="draw" x="120" y="180" width="46" height="46"/>
+          <rect class="draw" x="234" y="180" width="46" height="46"/>
+          <g stroke="var(--moss)" stroke-width="1.6" fill="rgba(151,188,98,.35)">
+            <path d="M150 150 L172 118 L198 118 L180 150 Z"/><path d="M188 150 L208 118 L234 118 L218 150 Z"/><path d="M226 150 L244 118 L270 118 L254 150 Z"/>
+          </g>
+          <circle cx="150" cy="268" r="4" fill="var(--moss)"/><circle cx="250" cy="268" r="4" fill="var(--moss)"/>
+        </svg>
+      </div>
+    </div>
+    <details class="refs">
+      <summary>참고자료</summary>
+      <ol>
+        <li>UNEP · GlobalABC (2024/2025). Global Status Report for Buildings and Construction.</li>
+        <li>김낙현 (2023). 공동주택 생애주기별 탄소배출량 평가. 그린줌.</li>
+        <li>Applied Energy (2024) — 예측형 냉난방(MPC) 제어 현장 실증.</li>
+        <li>삼성전자 (2025). SmartThings AI 절약모드 (Carbon Trust 검증).</li>
+        <li>arXiv (2025) — 강화학습 기반 건물 에너지 제어.</li>
+        <li>사례 사진 · 매일신문 · Wikimedia Commons · 전자신문</li>
+      </ol>
+    </details>
+  </div>
+</section>
+
+</main>
+
+<!-- libs: 로컬 (오프라인) -->
+<script src="assets/vendor/gsap.min.js"></script>
+<script src="assets/vendor/ScrollTrigger.min.js"></script>
+<script src="assets/vendor/lenis.min.js"></script>
+<script>
+(function(){
+  "use strict";
+  var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var isMobile = matchMedia('(max-width:860px)').matches;
+  var hasGSAP = (typeof window.gsap !== 'undefined' && typeof window.ScrollTrigger !== 'undefined');
+  var docEl = document.documentElement;
+
+  // ---------- build waffle (always) ----------
+  var waffle = document.getElementById('waffle');
+  if(waffle){ for(var i=0;i<100;i++){ var d=document.createElement('i'); waffle.appendChild(d);} }
+
+  // ---------- build nav dots (always) ----------
+  var scenes = Array.prototype.slice.call(document.querySelectorAll('section[data-scene]'));
+  var dotsWrap = document.getElementById('dots');
+  var dotEls = [];
+  scenes.forEach(function(sec){
+    var b=document.createElement('button'); b.type='button';
+    b.setAttribute('aria-label', sec.dataset.name);
+    var tip=document.createElement('span'); tip.className='tip'; tip.textContent=sec.dataset.scene+'. '+sec.dataset.name;
+    b.appendChild(tip);
+    b.addEventListener('click', function(){ goToScene(parseInt(sec.dataset.scene,10)); });
+    dotsWrap.appendChild(b); dotEls.push(b);
+  });
+
+  // ---------- house step controller (used in both modes) ----------
+  function applyHouseStep(n){
+    var show=function(id,on){ var e=document.getElementById(id); if(e) e.classList.toggle('show', !!on); };
+    show('f-sun', n>=0); show('f-ins', n>=1); show('f-bridge', n>=2); show('f-triple', n>=3);
+    show('f-shade', n>=4); show('f-hp', n>=5); show('f-erv', n>=6); show('f-pv', n>=7);
+    show('f-ess', n>=8); show('f-ai', n>=9);
+    var arrows=document.getElementById('bridgeArrows');
+    if(arrows) arrows.style.opacity = (n===2)?'1':'0';
+    ['seal1','seal2','seal3'].forEach(function(id){ var s=document.getElementById(id); if(s) s.style.opacity=(n>=2)?'1':'0'; });
+    var ess=document.getElementById('essFill');
+    if(ess){ if(n>=8){ ess.setAttribute('y','312'); ess.setAttribute('height','33'); } else { ess.setAttribute('y','333'); ess.setAttribute('height','12'); } }
+  }
+
+  // ---------- scene 3 staircase builder (both modes) ----------
+  var LCA={opMaxH:200, baseY:310, x0:88, xEnd:490, YEARS:50};
+  LCA.yearW=(LCA.xEnd-LCA.x0)/LCA.YEARS;
+  var _opArea=document.getElementById('opArea'), _yrLabel=document.getElementById('yrLabel');
+  function drawStairs(n){
+    n=Math.max(0,Math.min(LCA.YEARS,n));
+    var d='M'+LCA.x0+' '+LCA.baseY;
+    for(var i=0;i<n;i++){
+      var topY=(LCA.baseY-((i+1)/LCA.YEARS)*LCA.opMaxH).toFixed(1);
+      d+=' L'+(LCA.x0+i*LCA.yearW).toFixed(1)+' '+topY+' L'+(LCA.x0+(i+1)*LCA.yearW).toFixed(1)+' '+topY;
+    }
+    d+=' L'+(LCA.x0+n*LCA.yearW).toFixed(1)+' '+LCA.baseY+' Z';
+    if(_opArea) _opArea.setAttribute('d',d);
+    if(_yrLabel){ var lx=Math.min(LCA.xEnd-24,LCA.x0+n*LCA.yearW+6), ly=Math.max(60,LCA.baseY-(n/LCA.YEARS)*LCA.opMaxH-8);
+      _yrLabel.setAttribute('x',lx.toFixed(0)); _yrLabel.setAttribute('y',ly.toFixed(0)); _yrLabel.textContent=n+'년'; }
+  }
+
+  // graceful fallback if libs failed or reduced motion → static
+  if(!hasGSAP || reduce){
+    docEl.classList.add('static');
+    if(isMobile) docEl.classList.add('nopin');
+    // fill waffle final + counters final
+    fillWaffle(34);
+    document.querySelectorAll('[data-count]').forEach(function(el){
+      var dec=el.dataset.dec?parseInt(el.dataset.dec,10):0;
+      el.textContent = Number(el.dataset.count).toFixed(dec) + (el.dataset.suffix||'');
+    });
+    document.querySelectorAll('.barfill').forEach(function(f){ f.style.width=f.dataset.remain+'%'; });
+    applyHouseStep(9);
+    drawStairs(LCA.YEARS);
+    // simple section-based keyboard nav
+    var secIdx=0;
+    window.addEventListener('keydown', function(e){
+      if(e.metaKey||e.ctrlKey||e.altKey) return;
+      var k=e.key, go=null;
+      if(k==='ArrowRight'||k==='ArrowDown'||k===' '||k==='PageDown'){ go=secIdx+1; }
+      else if(k==='ArrowLeft'||k==='ArrowUp'||k==='PageUp'){ go=secIdx-1; }
+      else if(k==='Home'){ go=0; } else if(k==='End'){ go=scenes.length-1; }
+      else if(k==='f'||k==='F'){ e.preventDefault(); if(!document.fullscreenElement){document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen();}else{document.exitFullscreen&&document.exitFullscreen();} return; }
+      if(go!==null){ e.preventDefault(); secIdx=Math.max(0,Math.min(scenes.length-1,go)); scenes[secIdx].scrollIntoView({behavior:'smooth',block:'start'}); }
+    });
+    return;
+  }
+
+  docEl.classList.add('anim');
+  if(isMobile) docEl.classList.add('nopin');
+  gsap.registerPlugin(ScrollTrigger);
+
+  // ---------- Lenis smooth scroll ----------
+  var lenis = new Lenis({ duration:1.05, smoothWheel:true, wheelMultiplier:1 });
+  window.lenis = lenis;
+  lenis.on('scroll', ScrollTrigger.update);
+  gsap.ticker.add(function(t){ lenis.raf(t*1000); });
+  gsap.ticker.lagSmoothing(0);
+  function scrollToY(y){ lenis.scrollTo(y, {duration:1.0}); }
+
+  // ---------- helpers ----------
+  function fillWaffle(n){ if(!waffle) return; var items=waffle.children;
+    for(var i=0;i<items.length;i++){ items[i].className = i<32?(i<n?'e':''):(i<n?'c':''); } }
+  window._fillWaffle=fillWaffle;
+
+  // ---------- SCENE 1 intro ----------
+  var tl1 = gsap.timeline({defaults:{ease:'power3.out'}});
+  tl1.to('#s1 h1 .rl',{y:0,opacity:1,duration:.9,stagger:.12,startAt:{y:'110%',opacity:0}},0)
+     .to('#s1 .kicker',{opacity:1,y:0,duration:.6,startAt:{y:10}},.1)
+     .to('#s1 .lead',{opacity:1,duration:.8},.5)
+     .to('#s1 .scrollcue',{opacity:1,duration:.6},.8);
+  // self-drawing house
+  document.querySelectorAll('.hero-house .draw').forEach(function(p,i){
+    var len = p.getTotalLength ? p.getTotalLength() : 300;
+    gsap.set(p,{strokeDasharray:len, strokeDashoffset:len});
+    gsap.to(p,{strokeDashoffset:0,duration:1.1,delay:.2+i*.12,ease:'power2.inOut'});
+  });
+  gsap.to('#s1 .scrollcue .m',{scaleY:.4,repeat:-1,yoyo:true,duration:1,ease:'sine.inOut',transformOrigin:'top'});
+
+  // reveal utility
+  function revealIn(sel, trigger){
+    gsap.utils.toArray(sel).forEach(function(el){
+      gsap.to(el,{opacity:1,y:0,duration:.7,ease:'power3.out',startAt:{y:18},
+        scrollTrigger:{trigger:trigger||el,start:'top 82%'}});
+    });
+  }
+  ['#s2','#s7','#s8','#s9','#s11'].forEach(function(s){ revealIn(s+' .reveal', s); });
+  // scene3 reveals
+  revealIn('#s3 .reveal','#s3');
+
+  // ---------- counters ----------
+  function runCount(el){
+    var dec = el.dataset.dec?parseInt(el.dataset.dec,10):0;
+    var target = Number(el.dataset.count);
+    var range = el.dataset.range;
+    var suffix = el.dataset.suffix||'';
+    var obj={v:0};
+    gsap.to(obj,{v:target,duration:1.4,ease:'power2.out',onUpdate:function(){
+      el.textContent = obj.v.toFixed(dec) + suffix;
+    }, onComplete:function(){ el.textContent = target.toFixed(dec)+suffix; }});
+  }
+  document.querySelectorAll('[data-count]').forEach(function(el){
+    ScrollTrigger.create({trigger:el,start:'top 85%',once:true,onEnter:function(){ runCount(el); }});
+  });
+
+  // ---------- SCENE 2 waffle ----------
+  ScrollTrigger.create({trigger:'#waffle',start:'top 75%',once:true,onEnter:function(){
+    var o={n:0}; gsap.to(o,{n:34,duration:1.6,ease:'power1.inOut',onUpdate:function(){ fillWaffle(Math.round(o.n)); }});
+  }});
+
+  // ---------- SCENE 3 LCA timeline: 연도별 누적 계단 (pinned scrub) ----------
+  drawStairs(0);
+  var st3 = ScrollTrigger.create({
+    trigger:'#s3', start:'top top', end:'+=170%', pin: isMobile?false:'#s3 .pin', scrub:1,
+    onUpdate:function(self){ drawStairs(Math.round(self.progress*LCA.YEARS)); }
+  });
+
+  // ---------- BUILD house (pinned, 10 steps) ----------
+  var curStep=-1;
+  var stepEls = document.querySelectorAll('#steps .step');
+  var phaseEls = document.querySelectorAll('.phase-ind b');
+  var buildSec = document.getElementById('build');
+  function setStep(n){
+    if(n===curStep) return; curStep=n;
+    stepEls.forEach(function(s){ s.classList.toggle('on', +s.dataset.step===n); });
+    var phase = n<5?0:(n<9?1:2);
+    phaseEls.forEach(function(b){ b.classList.toggle('on', +b.dataset.phase<=phase); });
+    buildSec.classList.toggle('toDark', n>=9);
+    applyHouseStep(n);
+  }
+  if(!isMobile){
+    ScrollTrigger.create({
+      trigger:'#build', start:'top top', end:'+=520%', pin:'#build .pin', scrub:false,
+      onUpdate:function(self){ setStep(Math.min(9, Math.max(0, Math.floor(self.progress*10)))); },
+      onEnter:function(){ setStep(0); }, onEnterBack:function(){ setStep(9); }
+    });
+  } else {
+    applyHouseStep(9);
+  }
+
+  // ---------- SCENE 7 AI loop ----------
+  var nodes = document.querySelectorAll('.loop-node');
+  var orbit = document.getElementById('orbit');
+  var loopTl;
+  ScrollTrigger.create({trigger:'#s7',start:'top 60%',onEnter:startLoop,onLeave:stopLoop,onEnterBack:startLoop,onLeaveBack:stopLoop});
+  function startLoop(){
+    if(loopTl) return;
+    var cx=200,cy=200,r=150, o={a:-Math.PI/2};
+    loopTl=gsap.to(o,{a:o.a+Math.PI*2,duration:9,repeat:-1,ease:'none',onUpdate:function(){
+      var x=cx+r*Math.cos(o.a), y=cy+r*Math.sin(o.a);
+      if(orbit){orbit.setAttribute('cx',x);orbit.setAttribute('cy',y);}
+      var seg = ((o.a+Math.PI/2)%(Math.PI*2)+Math.PI*2)%(Math.PI*2);
+      var idx = Math.floor(seg/(Math.PI*2/5))%5;
+      nodes.forEach(function(nd){ nd.classList.toggle('on', +nd.dataset.i===idx); });
+    }});
+  }
+  function stopLoop(){ if(loopTl){loopTl.kill();loopTl=null;} }
+
+  // ---------- SCENE 8 tech selector ----------
+  var techLis = document.querySelectorAll('#techlist li');
+  var techPanels = document.querySelectorAll('#techstage .techpanel');
+  function selectTech(i){
+    techLis.forEach(function(li){ li.classList.toggle('on', +li.dataset.i===i); });
+    techPanels.forEach(function(p){ p.classList.toggle('on', +p.dataset.i===i); });
+  }
+  techLis.forEach(function(li){
+    li.addEventListener('mouseenter', function(){ selectTech(+li.dataset.i); });
+    li.addEventListener('click', function(){ selectTech(+li.dataset.i); });
+  });
+
+  // ---------- SCENE 9 bars ----------
+  document.querySelectorAll('#s9 .barfill').forEach(function(f){
+    ScrollTrigger.create({trigger:f,start:'top 88%',once:true,onEnter:function(){
+      gsap.fromTo(f,{width:'100%'},{width:f.dataset.remain+'%',duration:1.3,ease:'power2.inOut',delay:.2});
+    }});
+  });
+
+  // ---------- SCENE 10 gallery (horizontal pinned) ----------
+  var gtrack=document.getElementById('gtrack');
+  if(!isMobile && gtrack){
+    var st10=gsap.to(gtrack,{ x:function(){ return -(gtrack.scrollWidth - window.innerWidth + 40); },ease:'none',
+      scrollTrigger:{trigger:'#s10',start:'top top',end:function(){return '+='+(gtrack.scrollWidth-window.innerWidth+window.innerHeight);},pin:'#s10 .pin',scrub:1,invalidateOnRefresh:true}});
+    // per-card: clip-mask wipe + horizontal parallax + meta rise, driven by the horizontal scroll
+    document.querySelectorAll('.gcard').forEach(function(card){
+      var frame=card.querySelector('.frame'), img=frame&&frame.querySelector('img'), meta=card.querySelector('.meta');
+      if(frame) gsap.fromTo(frame,{clipPath:'inset(0 0 0 100%)'},{clipPath:'inset(0 0 0 0%)',ease:'none',
+        scrollTrigger:{trigger:card, containerAnimation:st10, start:'left 92%', end:'left 50%', scrub:true}});
+      if(img) gsap.fromTo(img,{x:46},{x:-46,ease:'none',
+        scrollTrigger:{trigger:card, containerAnimation:st10, start:'left right', end:'right left', scrub:true}});
+      if(meta) gsap.fromTo(meta,{y:26,opacity:0},{y:0,opacity:1,ease:'none',
+        scrollTrigger:{trigger:card, containerAnimation:st10, start:'left 88%', end:'left 55%', scrub:true}});
+    });
+  }
+
+  // ---------- SCENE 11 finale house draw ----------
+  document.querySelectorAll('.finale .fh .draw').forEach(function(p,i){
+    var len=p.getTotalLength?p.getTotalLength():300;
+    gsap.set(p,{strokeDasharray:len,strokeDashoffset:len});
+    gsap.to(p,{strokeDashoffset:0,duration:1,ease:'power2.inOut',scrollTrigger:{trigger:'#s11 .finale',start:'top 70%'}});
+  });
+
+  // ---------- progress bar + active dot ----------
+  var progressEl=document.getElementById('progress');
+  ScrollTrigger.create({start:0,end:'max',onUpdate:function(self){
+    progressEl.style.width=(self.progress*100)+'%';
+  }});
+
+  // ---------- BEATS (presentation mode) ----------
+  var beats=[];
+  function buildBeats(){
+    beats=[];
+    var add=function(y,scene){ beats.push({y:y,scene:scene}); };
+    var top=function(sel){ var e=document.querySelector(sel); return e?e.getBoundingClientRect().top+window.scrollY:0; };
+    // 1,2
+    add(function(){return top('#s1');},1);
+    add(function(){return top('#s2');},2);
+    // 3 start + end (pinned)
+    add(function(){return st3.start+ (st3.end-st3.start)*0.02;},3);
+    add(function(){return st3.start+ (st3.end-st3.start)*0.9;},3);
+    // build steps 0..9
+    var bt=ScrollTrigger.getById? null:null;
+    var buildTrig=buildST;
+    for(var s=0;s<10;s++){ (function(s){
+      add(function(){ if(!buildTrig) return top('#build'); return buildTrig.start + (buildTrig.end-buildTrig.start)*((s+0.5)/10); }, s<5?4:(s<9?5:6));
+    })(s); }
+    // 7
+    add(function(){return top('#s7');},7);
+    // 8 techs
+    for(var t=0;t<5;t++){ (function(t){ add(function(){return top('#s8');}, 8); })(t); }
+    // 9
+    add(function(){return top('#s9');},9);
+    // 10 cases (pinned horizontal) — 3 panels
+    for(var c=0;c<3;c++){ (function(c){
+      add(function(){ if(!st10||!st10.scrollTrigger) return top('#s10'); var s=st10.scrollTrigger; return s.start+(s.end-s.start)*((c+0.3)/3); }, 10);
+    })(c); }
+    // 11: stairs view, then finale view
+    add(function(){return top('#s11');},11);
+    add(function(){ var e=document.querySelector('#s11 .finale'); if(!e) return top('#s11');
+      var r=e.getBoundingClientRect(); var t=r.top+window.scrollY; return Math.max(top('#s11'), t-(window.innerHeight-e.offsetHeight)/2); },11);
+  }
+  // capture build ST
+  var buildST=null;
+  ScrollTrigger.getAll().forEach(function(st){ if(st.pin && st.pin.closest && st.pin.closest('#build')) buildST=st; });
+
+  // tech/stair beat side-effects
+  var beatActions=[]; // index-aligned optional fn
+  function buildBeatActions(){
+    beatActions=new Array(beats.length).fill(null);
+    // find tech beats: scene 8 beats are 5 consecutive
+    var tIdx=[]; var stIdx=[];
+    beats.forEach(function(b,i){ if(b.scene===8) tIdx.push(i); if(b.scene===11) stIdx.push(i); });
+    tIdx.forEach(function(i,k){ beatActions[i]=function(){ selectTech(k); }; });
+  }
+
+  ScrollTrigger.addEventListener('refresh', function(){ rebuild(); });
+  function rebuild(){
+    buildST=null;
+    ScrollTrigger.getAll().forEach(function(st){ if(st.pin && st.pin.closest && st.pin.closest('#build')) buildST=st; });
+    buildBeats(); buildBeatActions();
+  }
+  ScrollTrigger.refresh();
+  rebuild();
+
+  function resolveY(b){ return typeof b.y==='function'?b.y():b.y; }
+  var curBeat=0, isProg=false, progTimer=null, snapTimer=null;
+  function goToBeat(i){
+    i=Math.max(0,Math.min(beats.length-1,i)); curBeat=i;
+    isProg=true; clearTimeout(progTimer); progTimer=setTimeout(function(){ isProg=false; },1250);
+    var y=resolveY(beats[i]);
+    scrollToY(y);
+    if(beatActions[i]) beatActions[i]();
+    history.replaceState(null,'','#'+beats[i].scene);
+    setActiveScene(beats[i].scene);
+  }
+  function goToScene(sc){
+    for(var i=0;i<beats.length;i++){ if(beats[i].scene===sc){ goToBeat(i); return; } }
+  }
+  function setActiveScene(sc){ dotEls.forEach(function(d,i){ d.classList.toggle('on', +scenes[i].dataset.scene===sc); }); }
+
+  // snap curBeat to nearest beat after a MANUAL scroll (so next keypress continues from here)
+  function snapToNearest(){
+    var sy=window.scrollY, best=0, bd=1e9;
+    for(var i=0;i<beats.length;i++){ var d=Math.abs(resolveY(beats[i])-sy); if(d<bd){ bd=d; best=i; } }
+    curBeat=best;
+    if(beatActions[best]) beatActions[best]();
+  }
+  // on every scroll: update active-scene highlight only; schedule snap if user-driven
+  function onScroll(){
+    var cy=window.scrollY+window.innerHeight/2, act=1;
+    scenes.forEach(function(s){ var r=s.getBoundingClientRect(); var t=r.top+window.scrollY; if(cy>=t) act=+s.dataset.scene; });
+    if(act===4){ act = curStep<5?4:(curStep<9?5:6); }
+    setActiveScene(act);
+    if(!isProg){ clearTimeout(snapTimer); snapTimer=setTimeout(snapToNearest,160); }
+  }
+  lenis.on('scroll', onScroll);
+  onScroll();
+
+  // ---------- keyboard ----------
+  function setupKeys(){
+    window.addEventListener('keydown', function(e){
+      if(e.metaKey||e.ctrlKey||e.altKey) return;
+      switch(e.key){
+        case 'ArrowRight': case 'ArrowDown': case ' ': case 'PageDown':
+          e.preventDefault(); goToBeat(curBeat+1); break;
+        case 'ArrowLeft': case 'ArrowUp': case 'PageUp':
+          e.preventDefault(); goToBeat(curBeat-1); break;
+        case 'Home': e.preventDefault(); goToBeat(0); break;
+        case 'End': e.preventDefault(); goToBeat(beats.length-1); break;
+        case 'f': case 'F':
+          e.preventDefault();
+          if(!document.fullscreenElement){ document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen(); }
+          else{ document.exitFullscreen&&document.exitFullscreen(); }
+          break;
+      }
+    });
+  }
+  setupKeys();
+
+  // ---------- hash on load ----------
+  window.addEventListener('load', function(){
+    ScrollTrigger.refresh(); rebuild();
+    var h=location.hash.replace('#',''); var sc=parseInt(h,10);
+    if(sc>=1 && sc<=11){ setTimeout(function(){ goToScene(sc); },300); }
+  });
+  window.addEventListener('resize', function(){ ScrollTrigger.refresh(); });
+
+})();
+</script>
+</body>
+</html>
